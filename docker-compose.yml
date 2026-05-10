@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  bank-marketing-api:
+    build: .
+    container_name: bank-marketing-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MLFLOW_TRACKING_URI=file:./mlruns
+    volumes:
+      - ./models:/app/models
+      - ./mlruns:/app/mlruns
+    networks:
+      - bank-marketing-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  bank-marketing-network:
+    driver: bridge

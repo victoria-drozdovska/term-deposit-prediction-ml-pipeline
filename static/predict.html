@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bank marketing — term deposit prediction</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4f;
+      --text: #e8eef5;
+      --muted: #8b9cb3;
+      --accent: #3d8bfd;
+      --accent-dim: #2563c4;
+      --success: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 10px;
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      background: linear-gradient(160deg, var(--bg) 0%, #151d2a 50%, #0d1218 100%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+    }
+    header {
+      margin-bottom: 1.5rem;
+    }
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin: 0 0 0.35rem;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    button, .btn-link {
+      font-family: inherit;
+      font-size: 0.875rem;
+      border-radius: var(--radius);
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.45rem 0.85rem;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent-dim);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.secondary:hover, .btn-link:hover { background: #243044; }
+    .btn-link {
+      display: inline-block;
+      text-decoration: none;
+    }
+    form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) + 2px);
+      padding: 1.25rem 1.25rem 1.5rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin: 0;
+      padding: 1rem 1rem 0.75rem;
+    }
+    legend {
+      padding: 0 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      gap: 0.85rem 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    label span.key { color: var(--text); font-weight: 500; }
+    input, select {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 0.5rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f1419;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    #result {
+      margin-top: 0.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: #121a24;
+      display: none;
+    }
+    #result.visible { display: block; }
+    #result h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1rem;
+    }
+    .metric {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.25rem 1rem;
+      font-size: 0.9rem;
+    }
+    .metric dt { color: var(--muted); margin: 0; }
+    .metric dd { margin: 0; font-weight: 500; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge.call { background: rgba(52, 211, 153, 0.2); color: var(--success); }
+    .badge.defer { background: rgba(251, 191, 36, 0.2); color: var(--warn); }
+    .badge.skip { background: rgba(248, 113, 113, 0.2); color: var(--danger); }
+    .reasoning {
+      margin-top: 0.85rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .err {
+      color: var(--danger);
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Term deposit subscription prediction</h1>
+      <p>Enter client and campaign features, then run the same model as the <code>/predict</code> API.</p>
+    </header>
+
+    <div class="toolbar">
+      <button type="button" class="secondary" data-sample="0">Load sample: high probability</button>
+      <button type="button" class="secondary" data-sample="1">Load sample: medium</button>
+      <button type="button" class="secondary" data-sample="2">Load sample: low</button>
+      <a class="btn-link secondary" href="/docs" target="_blank" rel="noopener">Open API docs</a>
+    </div>
+
+    <form id="predict-form" novalidate>
+      <fieldset>
+        <legend>Client</legend>
+        <div class="grid">
+          <label><span class="key">Age</span><input name="age" type="number" min="17" max="100" required value="35" /></label>
+          <label><span class="key">Job</span><input name="job" type="text" required value="admin." placeholder="e.g. admin." /></label>
+          <label><span class="key">Marital</span><input name="marital" type="text" required value="married" /></label>
+          <label><span class="key">Education</span><input name="education" type="text" required value="university.degree" /></label>
+          <label><span class="key">Default</span>
+            <select name="default" required><option>no</option><option>yes</option></select>
+          </label>
+          <label><span class="key">Housing</span>
+            <select name="housing" required><option>yes</option><option>no</option></select>
+          </label>
+          <label><span class="key">Loan</span>
+            <select name="loan" required><option>no</option><option>yes</option></select>
+          </label>
+          <label><span class="key">Contact</span>
+            <select name="contact" required><option>cellular</option><option>telephone</option></select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Campaign</legend>
+        <div class="grid">
+          <label><span class="key">Month</span><input name="month" type="text" required value="may" placeholder="may, jun, …" /></label>
+          <label><span class="key">Day of week</span><input name="day_of_week" type="text" required value="mon" /></label>
+          <label><span class="key">Campaign (contacts)</span><input name="campaign" type="number" min="1" required value="1" /></label>
+          <label><span class="key">Pdays</span><input name="pdays" type="number" min="-1" required value="999" /></label>
+          <label><span class="key">Previous</span><input name="previous" type="number" min="0" required value="0" /></label>
+          <label><span class="key">Poutcome</span><input name="poutcome" type="text" required value="nonexistent" /></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Economic indicators</legend>
+        <div class="grid">
+          <label><span class="key">Employment variation rate</span><input name="emp_var_rate" type="number" step="any" required value="1.1" /></label>
+          <label><span class="key">Consumer price index</span><input name="cons_price_idx" type="number" step="any" required value="93.994" /></label>
+          <label><span class="key">Consumer confidence index</span><input name="cons_conf_idx" type="number" step="any" required value="-36.4" /></label>
+          <label><span class="key">Euribor 3m</span><input name="euribor3m" type="number" step="any" required value="4.857" /></label>
+          <label><span class="key">Nr employed</span><input name="nr_employed" type="number" step="any" required value="5191.0" /></label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit" class="primary">Predict</button>
+        <span class="err" id="form-error" hidden></span>
+      </div>
+    </form>
+
+    <div id="result" aria-live="polite">
+      <h2>Result</h2>
+      <dl class="metric">
+        <dt>Subscription probability</dt>
+        <dd id="out-prob">—</dd>
+        <dt>Prediction</dt>
+        <dd id="out-pred">—</dd>
+        <dt>Recommended action</dt>
+        <dd id="out-action">—</dd>
+        <dt>Confidence</dt>
+        <dd id="out-conf">—</dd>
+      </dl>
+      <div class="reasoning" id="out-reason"></div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("predict-form");
+    const resultEl = document.getElementById("result");
+    const formError = document.getElementById("form-error");
+
+    function setResult(data) {
+      resultEl.classList.add("visible");
+      document.getElementById("out-prob").textContent =
+        (data.subscription_probability * 100).toFixed(2) + "%";
+      document.getElementById("out-pred").textContent = data.prediction;
+      const act = data.recommended_action;
+      const badgeClass = act === "CALL" ? "call" : act === "DEFER" ? "defer" : "skip";
+      document.getElementById("out-action").innerHTML =
+        '<span class="badge ' + badgeClass + '">' + act + "</span>";
+      document.getElementById("out-conf").textContent = data.confidence;
+      document.getElementById("out-reason").textContent = data.reasoning;
+    }
+
+    function coercePayload(raw) {
+      return {
+        age: parseInt(raw.age, 10),
+        job: raw.job.trim(),
+        marital: raw.marital.trim(),
+        education: raw.education.trim(),
+        default: raw.default,
+        housing: raw.housing,
+        loan: raw.loan,
+        contact: raw.contact,
+        month: raw.month.trim(),
+        day_of_week: raw.day_of_week.trim(),
+        campaign: parseInt(raw.campaign, 10),
+        pdays: parseInt(raw.pdays, 10),
+        previous: parseInt(raw.previous, 10),
+        poutcome: raw.poutcome.trim(),
+        emp_var_rate: parseFloat(raw.emp_var_rate),
+        cons_price_idx: parseFloat(raw.cons_price_idx),
+        cons_conf_idx: parseFloat(raw.cons_conf_idx),
+        euribor3m: parseFloat(raw.euribor3m),
+        nr_employed: parseFloat(raw.nr_employed),
+      };
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formError.hidden = true;
+      const fd = new FormData(form);
+      const raw = Object.fromEntries(fd.entries());
+      const body = coercePayload(raw);
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const text = await res.text();
+        if (!res.ok) {
+          let detail = text;
+          try {
+            const j = JSON.parse(text);
+            detail = j.detail || text;
+          } catch (_) {}
+          formError.textContent = typeof detail === "string" ? detail : JSON.stringify(detail);
+          formError.hidden = false;
+          return;
+        }
+        setResult(JSON.parse(text));
+      } catch (err) {
+        formError.textContent = "Request failed: " + err.message;
+        formError.hidden = false;
+      }
+    });
+
+    document.querySelectorAll("[data-sample]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        formError.hidden = true;
+        try {
+          const res = await fetch("/samples");
+          if (!res.ok) throw new Error("Could not load samples");
+          const samples = await res.json();
+          const i = parseInt(btn.getAttribute("data-sample"), 10);
+          const p = samples[i].profile;
+          for (const [k, v] of Object.entries(p)) {
+            const el = form.elements.namedItem(k);
+            if (el) el.value = v;
+          }
+        } catch (err) {
+          formError.textContent = err.message;
+          formError.hidden = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
